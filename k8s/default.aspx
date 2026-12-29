@@ -115,9 +115,9 @@
         }
 
         var linuxBase = Environment.GetEnvironmentVariable("BACKEND_URL");
-        if (string.IsNullOrEmpty(linuxBase)) linuxBase = "http://apm-lab-backend.pixeon-canary.svc.cluster.local";
+        if (string.IsNullOrEmpty(linuxBase)) linuxBase = "http://apm-lab-backend.apm-lab-canary.svc.cluster.local";
         var winBase = Environment.GetEnvironmentVariable("BACKEND_WIN_URL");
-        if (string.IsNullOrEmpty(winBase)) winBase = "http://apm-lab-backend-win.pixeon-canary.svc.cluster.local";
+        if (string.IsNullOrEmpty(winBase)) winBase = "http://apm-lab-backend-win.apm-lab-canary.svc.cluster.local";
 
         var qs = "?tenant=" + Server.UrlEncode(tenant) + "&protocolo=" + Server.UrlEncode(protocolo);
         var linuxPath = forceError

@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: apm-lab-backend-win
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
 spec:
   replicas: 1
   selector:
@@ -27,7 +27,7 @@ spec:
         - name: acr-pull
       containers:
         - name: front
-          image: pixeonlabregistry.azurecr.io/apm-lab-front-win:1.1.0
+          image: <ACR_NAME>.azurecr.io/apm-lab-front-win:1.1.0
           ports:
             - containerPort: 80
           env:
@@ -46,7 +46,7 @@ spec:
             - name: DD_TRACE_PROPAGATION_STYLE
               value: tracecontext,datadog
             - name: BACKEND_URL
-              value: http://apm-lab-backend.pixeon-canary.svc.cluster.local
+              value: http://apm-lab-backend.apm-lab-canary.svc.cluster.local
           readinessProbe:
             httpGet:
               path: /backend.aspx
@@ -74,7 +74,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: apm-lab-backend-win
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
 spec:
   selector:
     app.kubernetes.io/name: apm-lab-backend-win

@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: front-webconfig
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
 data:
   web.config: |
     <?xml version="1.0" encoding="utf-8"?>

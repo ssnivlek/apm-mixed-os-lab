@@ -2,7 +2,7 @@
 
 Apps de laboratório para o piloto de APM Datadog em cluster Kubernetes misto (Linux + Windows).
 
-- `Dockerfile.linux`: backend .NET Core 6 (reproduz o padrão de um cliente de saúde), Linux. Coletado por SSI (admission controller).
+- `Dockerfile.linux`: backend .NET Core 6 (padrão de backend .NET Core 6 em container Linux), Linux. Coletado por SSI (admission controller).
 - `Dockerfile.windows`: front Web Forms (.NET Framework 4.8) + IIS em Windows container, com tracer Datadog .NET embutido na imagem (SSI não cobre pods Windows) e LogMonitor encaminhando o log NLog para stdout.
 
 Build:
@@ -39,13 +39,13 @@ Demo pública: **http://57.162.181.2** — `index.aspx` dispara requisições au
 Imagens no ACR (build rápido via `az acr build`, plataforma `windows/amd64` para a imagem Windows):
 
 ```
-pixeonlabregistry.azurecr.io/apm-lab-api-linux:1.0.0
-pixeonlabregistry.azurecr.io/apm-lab-front-win:1.0.0
-pixeonlabregistry.azurecr.io/apm-lab-front-win:1.1.0
-pixeonlabregistry.azurecr.io/apm-lab-front-win:1.2.0
+<ACR_NAME>.azurecr.io/apm-lab-api-linux:1.0.0
+<ACR_NAME>.azurecr.io/apm-lab-front-win:1.0.0
+<ACR_NAME>.azurecr.io/apm-lab-front-win:1.1.0
+<ACR_NAME>.azurecr.io/apm-lab-front-win:1.2.0
 ```
 
-Os pods puxam do ACR com `imagePullSecrets: acr-pull` (nenhum dado de credencial neste repositório) e rodam no namespace `pixeon-canary`.
+Os pods puxam do ACR com `imagePullSecrets: acr-pull` (nenhum dado de credencial neste repositório) e rodam no namespace `apm-lab-canary`.
 
 Deploy:
 

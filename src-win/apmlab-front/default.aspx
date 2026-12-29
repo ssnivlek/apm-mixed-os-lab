@@ -80,7 +80,7 @@
         }
 
         var backendBase = Environment.GetEnvironmentVariable("BACKEND_URL")
-            ?? "http://apm-lab-backend.pixeon-canary.svc.cluster.local";
+            ?? "http://apm-lab-backend.apm-lab-canary.svc.cluster.local";
 
         int backendStatus = -1;
         string backendBody = null;

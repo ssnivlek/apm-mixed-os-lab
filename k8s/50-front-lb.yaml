@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: apm-lab-front-lb
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
 spec:
   type: LoadBalancer
   selector:

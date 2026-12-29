@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: lab-traffic
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
 spec:
   backoffLimit: 3
   template:
@@ -14,16 +14,16 @@ spec:
         - name: acr-pull
       containers:
         - name: traffic
-          image: pixeonlabregistry.azurecr.io/apm-lab-api-linux:1.0.0
+          image: <ACR_NAME>.azurecr.io/apm-lab-api-linux:1.0.0
           command: ["/bin/sh","-c"]
           args:
             - |
               i=0
               while [ $i -lt 120 ]; do
-                wget -q -O- "http://apm-lab-backend.pixeon-canary.svc.cluster.local/work?delayMs=120" >/dev/null 2>&1
-                wget -q -O- "http://apm-lab-backend.pixeon-canary.svc.cluster.local/work?delayMs=350" >/dev/null 2>&1
-                wget -q -O- "http://apm-lab-backend.pixeon-canary.svc.cluster.local/error" >/dev/null 2>&1
-                wget -q -O- "http://apm-lab-backend.pixeon-canary.svc.cluster.local/out-of-span-log" >/dev/null 2>&1
+                wget -q -O- "http://apm-lab-backend.apm-lab-canary.svc.cluster.local/work?delayMs=120" >/dev/null 2>&1
+                wget -q -O- "http://apm-lab-backend.apm-lab-canary.svc.cluster.local/work?delayMs=350" >/dev/null 2>&1
+                wget -q -O- "http://apm-lab-backend.apm-lab-canary.svc.cluster.local/error" >/dev/null 2>&1
+                wget -q -O- "http://apm-lab-backend.apm-lab-canary.svc.cluster.local/out-of-span-log" >/dev/null 2>&1
                 i=$((i+1)); sleep 2
               done
               echo done

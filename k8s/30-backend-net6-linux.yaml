@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: apm-lab-backend
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
   labels:
     app.kubernetes.io/name: apm-lab-backend
     app.kubernetes.io/part-of: apm-lab
@@ -27,7 +27,7 @@ spec:
         - name: acr-pull
       containers:
         - name: api
-          image: pixeonlabregistry.azurecr.io/apm-lab-api-linux:1.0.0
+          image: <ACR_NAME>.azurecr.io/apm-lab-api-linux:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -67,7 +67,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: apm-lab-backend
-  namespace: pixeon-canary
+  namespace: apm-lab-canary
 spec:
   selector:
     app.kubernetes.io/name: apm-lab-backend
