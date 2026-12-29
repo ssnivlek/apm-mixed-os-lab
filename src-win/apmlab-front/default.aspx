@@ -30,10 +30,11 @@
                     new NLog.Layouts.JsonAttribute("logger", "${logger}"),
                     new NLog.Layouts.JsonAttribute("dd.trace_id", "${dd.trace_id}"),
                     new NLog.Layouts.JsonAttribute("dd.span_id", "${dd.span_id}"),
-                    new NLog.Layouts.JsonAttribute("service", "apm-lab-frontend"),
+                    new NLog.Layouts.JsonAttribute("service", "apm-lab-front-win"),
                     new NLog.Layouts.JsonAttribute("env", "lab"),
                     new NLog.Layouts.JsonAttribute("version", "1.0.0"),
-                    new NLog.Layouts.JsonAttribute("node", "${event-properties:item=node}")
+                    new NLog.Layouts.JsonAttribute("node", "${event-properties:item=node}"),
+                    new NLog.Layouts.JsonAttribute("tenant", "${event-properties:item=tenant}")
                 }
             };
             var dir = @"C:\inetpub\logs\app";
@@ -52,24 +53,37 @@
         }
     }
 
+    private static void Log(Logger logger, NLog.LogLevel level, string message, string tenant)
+    {
+        var evt = new NLog.LogEventInfo(level, logger.Name, message);
+        evt.Properties["node"] = Environment.MachineName;
+        evt.Properties["tenant"] = tenant;
+        logger.Log(evt);
+    }
+
     protected async void Page_Load(object sender, EventArgs e)
     {
         Response.ContentType = "application/json";
         var logger = GetLogger();
+        var tenant = Request.QueryString["tenant"] ?? "clinica-sintetica-a";
+        var delayMs = Request.QueryString["delayMs"] ?? "150";
+        var forceError = Request.QueryString["error"] == "1";
 
-        var evtStart = new NLog.LogEventInfo(NLog.LogLevel.Info, logger.Name,
-            "front.request.start node=" + Environment.MachineName);
-        evtStart.Properties["node"] = Environment.MachineName;
-        logger.Log(evtStart);
+        Log(logger, NLog.LogLevel.Info, "front.request.start node=" + Environment.MachineName + " tenant=" + tenant, tenant);
 
-        var delayMs = "100";
-        if (!string.IsNullOrEmpty(Request.QueryString["delayMs"])) delayMs = Request.QueryString["delayMs"];
+        if (forceError)
+        {
+            Log(logger, NLog.LogLevel.Error, "front.synthetic.failure tenant=" + tenant, tenant);
+            Response.StatusCode = 500;
+            Response.Write("{\"ok\":false,\"role\":\"frontend-windows\",\"error\":\"synthetic\"}");
+            return;
+        }
 
         var backendBase = Environment.GetEnvironmentVariable("BACKEND_URL")
-            ?? "http://apm-lab-backend.apm-lab-canary.svc.cluster.local";
+            ?? "http://apm-lab-backend.pixeon-canary.svc.cluster.local";
 
-        string backendBody = null;
         int backendStatus = -1;
+        string backendBody = null;
         var sw = Stopwatch.StartNew();
         try
         {
@@ -81,27 +95,27 @@
         {
             backendStatus = -2;
             backendBody = ex.Message;
+            Log(logger, NLog.LogLevel.Error, "front.backend.failed tenant=" + tenant + " err=" + ex.Message, tenant);
         }
         sw.Stop();
 
-        var evtEnd = new NLog.LogEventInfo(NLog.LogLevel.Info, logger.Name,
+        Log(logger, NLog.LogLevel.Info,
             string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "front.request.end node={0} backendStatus={1} ms={2}", Environment.MachineName, backendStatus, sw.ElapsedMilliseconds));
-        evtEnd.Properties["node"] = Environment.MachineName;
-        logger.Log(evtEnd);
+                "front.request.end tenant={0} backendStatus={1} ms={2}", tenant, backendStatus, sw.ElapsedMilliseconds), tenant);
 
-        var traceId = string.Empty;
-        try { traceId = Datadog.Trace.CorrelationIdentifier.TraceId.ToString(); }
-        catch { traceId = "correlation-unavailable"; }
+        var traceId = "correlation-unavailable";
+        try { traceId = Datadog.Trace.CorrelationIdentifier.TraceId.ToString(); } catch { }
 
         var json = string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
-            "{{\"ok\":true,\"role\":\"frontend-windows\",\"node\":\"{0}\",\"runtime\":\".NET Framework {1}\",\"iis\":true,\"backendStatus\":{2},\"backendMs\":{3},\"traceId\":\"{4}\"}}",
+            "{{\"ok\":true,\"role\":\"frontend-windows\",\"node\":\"{0}\",\"tenant\":\"{1}\",\"runtime\":\".NET Framework {2}\",\"iis\":true,\"backendStatus\":{3},\"backendMs\":{4},\"traceId\":\"{5}\",\"backend\":{6}}}",
             Environment.MachineName,
+            tenant,
             Environment.Version.ToString(),
             backendStatus,
             sw.ElapsedMilliseconds,
-            traceId);
+            traceId,
+            backendBody ?? "null");
 
         Response.Write(json);
     }

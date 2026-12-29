@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apm-lab-front-win
+  namespace: pixeon-canary
+  labels:
+    app.kubernetes.io/name: apm-lab-front-win
+    app.kubernetes.io/part-of: apm-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: apm-lab-front-win
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: apm-lab-front-win
+        app.kubernetes.io/version: "1.0.0"
+        # SEM label de SSI: pod Windows nao recebe injeção; tracer está na imagem
+      annotations:
+        ad.datadoghq.com/front.logs: |
+          [{"source": "iis", "service": "apm-lab-front", "tags": ["env:lab", "role:frontend", "runtime:net48-webforms"]}]
+    spec:
+      nodeSelector:
+        kubernetes.io/os: windows
+      imagePullSecrets:
+        - name: acr-pull
+      containers:
+        - name: front
+          image: pixeonlabregistry.azurecr.io/apm-lab-front-win:1.2.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: BACKEND_URL
+              value: http://apm-lab-backend.pixeon-canary.svc.cluster.local
+            - name: DD_AGENT_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: DD_TRACE_AGENT_PORT
+              value: "8126"
+            - name: DD_SERVICE
+              value: apm-lab-front
+            - name: DD_ENV
+              value: lab
+            - name: DD_VERSION
+              value: "1.0.0"
+            - name: DD_TRACE_PROPAGATION_STYLE
+              value: tracecontext,datadog
+          readinessProbe:
+            httpGet:
+              path: /default.aspx
+              port: 80
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: apm-lab-front-win
+  namespace: pixeon-canary
+spec:
+  selector:
+    app.kubernetes.io/name: apm-lab-front-win
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

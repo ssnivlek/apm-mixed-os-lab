@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apm-lab-backend-win
+  namespace: pixeon-canary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: apm-lab-backend-win
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: apm-lab-backend-win
+      annotations:
+        ad.datadoghq.com/front.logs: |
+          [{"source": "iis", "service": "apm-lab-backend-win", "tags": ["env:lab"]}]
+    spec:
+      nodeSelector:
+        kubernetes.io/os: windows
+      tolerations:
+        - key: os
+          operator: Equal
+          value: windows
+          effect: NoSchedule
+      imagePullSecrets:
+        - name: acr-pull
+      containers:
+        - name: front
+          image: pixeonlabregistry.azurecr.io/apm-lab-front-win:1.1.0
+          ports:
+            - containerPort: 80
+          env:
+            - name: DD_AGENT_HOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: DD_TRACE_AGENT_PORT
+              value: "8126"
+            - name: DD_SERVICE
+              value: apm-lab-backend-win
+            - name: DD_ENV
+              value: lab
+            - name: DD_VERSION
+              value: "1.0.0"
+            - name: DD_TRACE_PROPAGATION_STYLE
+              value: tracecontext,datadog
+            - name: BACKEND_URL
+              value: http://apm-lab-backend.pixeon-canary.svc.cluster.local
+          readinessProbe:
+            httpGet:
+              path: /backend.aspx
+              port: 80
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 2Gi}
+          volumeMounts:
+            - name: backend-win
+              mountPath: C:\inetpub\wwwroot\backend.aspx
+              subPath: backend.aspx
+            - name: logmon
+              mountPath: C:\LogMonitor\LogMonitorConfig.json
+              subPath: LogMonitorConfig.json
+      volumes:
+        - name: backend-win
+          configMap: {name: backend-win-aspx}
+        - name: logmon
+          configMap: {name: logmonitor-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: apm-lab-backend-win
+  namespace: pixeon-canary
+spec:
+  selector:
+    app.kubernetes.io/name: apm-lab-backend-win
+  ports:
+    - port: 80
+      targetPort: 80

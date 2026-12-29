@@ -1,0 +1,6 @@
+# agent/analysis tooling artifacts (local only)
+.claude/
+.codegraph/
+.cursor/
+graphify-out/
+CLAUDE.md
