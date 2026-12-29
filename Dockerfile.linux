@@ -1,0 +1,15 @@
+# apm-lab APM lab - backend .NET Core 6 (Linux)
+# build: docker build -t <repo>/apm-lab-lab-api-linux:1.0.0 -f Dockerfile.linux .
+FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
+WORKDIR /src
+COPY src/apm-lab.Lab.Back/apm-lab.Lab.Back.csproj ./
+RUN dotnet restore apm-lab.Lab.Back.csproj
+COPY src/ ./
+RUN dotnet publish apm-lab.Lab.Back/apm-lab.Lab.Back.csproj -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish ./
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "apm-lab.Lab.Back.dll"]

@@ -1,0 +1,35 @@
+# apm-lab APM lab - front Web Forms (.NET Framework 4.8) + IIS (Windows container)
+# build (precisa de host Windows): docker build -t <repo>/apm-lab-lab-front-win:1.0.0 -f Dockerfile.windows .
+# Sem SSI: tracer Datadog instalado na imagem (MSI oficial), APM por TCP 8126.
+ARG DOTNET_TRACER_VERSION=3.61.1
+ARG NLOG_VERSION=5.3.4
+ARG LOGMONITOR_VERSION=1.2.102
+
+FROM mcr.microsoft.com/dotnet/framework/sdk:4.8-windowsservercore-ltsc2022 AS tools
+ARG NLOG_VERSION
+SHELL ["cmd", "/S", "/C"]
+RUN powershell -Command "New-Item -ItemType Directory -Force C:\tools | Out-Null; Invoke-WebRequest 'https://www.nuget.org/api/v2/package/NLog/%NLOG_VERSION%' -OutFile C:\tools\nlog.zip; Expand-Archive C:\tools\nlog.zip C:\tools\nlog -Force"
+
+FROM mcr.microsoft.com/dotnet/framework/aspnet:4.8-windowsservercore-ltsc2022
+ARG DOTNET_TRACER_VERSION
+ARG LOGMONITOR_VERSION
+SHELL ["cmd", "/S", "/C"]
+
+RUN powershell -Command "New-Item -ItemType Directory -Force C:\temp | Out-Null; Invoke-WebRequest 'https://github.com/DataDog/dd-trace-dotnet/releases/download/v%DOTNET_TRACER_VERSION%/datadog-dotnet-apm-%DOTNET_TRACER_VERSION%-x64.msi' -OutFile C:\temp\tracer.msi" && msiexec /i C:\temp\tracer.msi /qn /norestart && del C:\temp\tracer.msi
+
+RUN powershell -Command "New-Item -ItemType Directory -Force C:\LogMonitor | Out-Null; Invoke-WebRequest 'https://github.com/microsoft/windows-container-tools/releases/download/v%LOGMONITOR_VERSION%/LogMonitor.%LOGMONITOR_VERSION%.zip' -OutFile C:\LogMonitor\lm.zip; Expand-Archive C:\LogMonitor\lm.zip C:\LogMonitor -Force; Remove-Item C:\LogMonitor\lm.zip"
+COPY LogMonitorConfig.json C:/LogMonitor/LogMonitorConfig.json
+
+COPY src-win/apm-lab-frontend/ C:/inetpub/wwwroot/
+RUN powershell -Command "Copy-Item 'C:\tools\nlog\lib\net462\NLog.dll' 'C:\inetpub\wwwroot\bin\NLog.dll' -Force; $t = Get-ChildItem 'C:\Program Files\Datadog\.NET Tracer' -Recurse -Filter 'Datadog.Trace.dll' | Select-Object -First 1; if ($t) { Copy-Item $t.FullName 'C:\inetpub\wwwroot\bin\Datadog.Trace.dll' -Force }"
+
+RUN powershell -Command "icacls C:\inetpub\logs\app /grant 'IIS AppPool\DefaultAppPool:(OI)(CI)F'"
+
+ENV COR_ENABLE_PROFILING=1 ^
+    COR_PROFILER={846F5F1C-F9AE-4B07-969E-05C26BC060D8} ^
+    DD_TRACE_AGENT_PORT=8126 ^
+    DD_LOGS_INJECTION=true ^
+    DD_TRACE_PROPAGATION_STYLE=tracecontext,datadog
+
+EXPOSE 80
+ENTRYPOINT ["C:\\LogMonitor\\LogMonitor.exe", "C:\\ServiceMonitor.exe", "w3svc"]

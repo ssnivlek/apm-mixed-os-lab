@@ -1,0 +1,24 @@
+targetSystem: windows
+datadog:
+  apiKeyExistingSecret: datadog-api-key
+  site: datadoghq.com
+  clusterName: aks-apm-lab
+  operator:
+    enabled: false
+  instrumentationCrd:
+    enabled: false
+  logs:
+    enabled: true
+    containerCollectAll: false
+    containerCollectUsingFiles: true
+  apm:
+    socketEnabled: false
+    portEnabled: true
+existingClusterAgent:
+  join: true
+  serviceName: datadog-cluster-agent
+  tokenSecretName: datadog-cluster-agent
+  clusterchecksEnabled: false
+agents:
+  nodeSelector:
+    kubernetes.io/os: windows

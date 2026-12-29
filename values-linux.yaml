@@ -1,0 +1,33 @@
+targetSystem: linux
+datadog:
+  apiKeyExistingSecret: datadog-api-key
+  site: datadoghq.com
+  clusterName: aks-apm-lab
+  operator:
+    enabled: false
+  instrumentationCrd:
+    enabled: false
+  logs:
+    enabled: true
+    containerCollectAll: false
+    containerCollectUsingFiles: true
+  apm:
+    socketEnabled: true
+    portEnabled: false
+    instrumentation:
+      enabled: true
+      targets:
+        - name: apm-lab-dotnet-canary
+          namespaceSelector:
+            matchNames: ["apm-lab-canary"]
+          podSelector:
+            matchLabels:
+              observability.datadoghq.com/ssi: enabled
+          ddTraceVersions:
+            dotnet: "3"
+clusterAgent:
+  enabled: true
+  replicas: 1
+  admissionController:
+    enabled: true
+    mutateUnlabelled: false

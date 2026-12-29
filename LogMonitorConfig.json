@@ -1,0 +1,13 @@
+{
+  "LogConfig": {
+    "outputs": [
+      {
+        "type": "File",
+        "directory": "C:\\inetpub\\logs\\app",
+        "include": "*.log",
+        "includeSubdirectories": false,
+        "waitInSeconds": 1
+      }
+    ]
+  }
+}
