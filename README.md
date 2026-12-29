@@ -56,3 +56,16 @@ kubectl apply -f k8s/
 ```
 
 Segredos esperados no cluster (criados fora do repositório): `datadog-api-key` (API key do Agent) e `datadog-cluster-agent` (token do Cluster Agent).
+
+### Fluxo da demo (dois backends)
+
+O front (IIS/Web Forms, node Windows) chama os DOIS backends na mesma requisicao:
+
+- `apm-lab-backend` (.NET Core 6, node Linux, SSI) em `/work` e `/error`
+- `apm-lab-backend-win` (.NET Fx 4.8, node Windows, tracer na imagem) em `/backend.aspx`
+
+Resposta 200 traz `backends.linux` e `backends.windows`. Com `&error=1` o front responde 500 e os dois backends registram erro na mesma trace (erro e sucesso reverberam nos tres servicos).
+
+Logs: `exame.recebido`, `exame.registrado`, `exame.falhou` no front; `work.start` no linux; `backendwin.exame.*` no windows, todos com `dd.trace_id`/`dd.span_id`.
+
+RUM: browser SDK v7 com `sessionReplaySampleRate: 100` e `allowedTracingUrls: [window.location.origin]` (replay + ligacao RUM para APM). Ver `k8s/index.aspx`.

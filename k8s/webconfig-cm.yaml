@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: front-webconfig
+  namespace: pixeon-canary
+data:
+  web.config: |
+    <?xml version="1.0" encoding="utf-8"?>
+    <configuration>
+      <system.web>
+        <globalization fileEncoding="utf-8" requestEncoding="utf-8" responseEncoding="utf-8" culture="pt-BR" uiCulture="pt-BR" />
+        <compilation debug="false" strict="false" explicit="true" targetFramework="4.8">
+          <assemblies>
+            <add assembly="NLog" />
+            <add assembly="Datadog.Trace" />
+          </assemblies>
+        </compilation>
+        <httpRuntime targetFramework="4.8" enableVersionHeader="false" />
+        <authentication mode="None" />
+        <sessionState mode="Off" />
+      </system.web>
+      <system.webServer>
+        <defaultDocument enabled="true">
+          <files>
+            <clear />
+            <add value="index.aspx" />
+          </files>
+        </defaultDocument>
+        <modules>
+          <remove name="FormsAuthentication" />
+        </modules>
+      </system.webServer>
+    </configuration>
