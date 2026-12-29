@@ -1,5 +1,18 @@
 # APM Mixed-OS Lab (Datadog)
 
+## Conteúdo do repositório
+
+- `Dockerfile.linux`: build da imagem do backend .NET 6 (Linux, `apm-lab-api-linux`).
+- `Dockerfile.windows`: build da imagem do front Web Forms (.NET Framework 4.8) + IIS com tracer Datadog e LogMonitor embutidos (Windows, `apm-lab-front-win`).
+- `LogMonitorConfig.json`: config do LogMonitor (v2.2.2) — stream dos logs NLog do front para stdout, em JSON.
+- `values-linux.yaml`: Helm values do Agent Datadog no Linux (`targetSystem: linux`, SSI/instrumentação via admission controller).
+- `values-windows.yaml`: Helm values do Agent Datadog no Windows (`targetSystem: windows`, `existingClusterAgent.join: true`).
+- `k8s/`: manifests do laboratório — backend Linux (30), front Windows (40), LoadBalancer (50), job de tráfego sintético (60), backend Windows (70), páginas `.aspx` e ConfigMaps (`webconfig-cm.yaml`).
+- `src/`: código-fonte do backend .NET Core 6 (`apmlab-back`).
+- `src-win/`: código-fonte do front Web Forms (`apmlab-front`).
+
+## Sobre
+
 Apps de laboratório para o piloto de APM Datadog em cluster Kubernetes misto (Linux + Windows).
 
 - `Dockerfile.linux`: backend .NET Core 6 (padrão de backend .NET Core 6 em container Linux), Linux. Coletado por SSI (admission controller).
@@ -36,7 +49,14 @@ Workloads de laboratório (`k8s/`):
 
 Demo pública: **http://57.162.181.2** — `index.aspx` dispara requisições automaticamente ao abrir (gera traces, logs e sessão RUM sem interação) e os botões da página chamam o backend sob demanda.
 
-Imagens no ACR (build rápido via `az acr build`, plataforma `windows/amd64` para a imagem Windows):
+Imagens no ACR, construídas direto no registro (sem host Windows local): `az acr build --platform windows/amd64` para a imagem Windows e `az acr build` (Linux padrão) para o backend:
+
+```
+az acr build --registry <ACR_NAME> --platform windows/amd64 --image apm-lab-front-win:1.2.0 --file Dockerfile.windows .
+az acr build --registry <ACR_NAME> --image apm-lab-api-linux:1.0.0 --file Dockerfile.linux .
+```
+
+`<ACR_NAME>.azurecr.io` é um **placeholder** — todos os manifests referenciam o registry de forma anonimizada; substitua pelo nome real do seu ACR. Tags publicadas:
 
 ```
 <ACR_NAME>.azurecr.io/apm-lab-api-linux:1.0.0
